@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Modulation Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            scope: {
+              bg: '#0b0f19',
+              panel: '#101726',
+              border: '#1e293b',
+              grid: '#162033',
+              cyan: '#06b6d4',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 2px solid #0b0f19;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.75);
+      margin-top: -6px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #22d3ee;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 2px solid #0b0f19;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.75);
+    }
+
+    .scope-glow-cyan {
+      box-shadow: 0 0 26px -8px rgba(6, 182, 212, 0.25);
+    }
+
+    .scope-card {
+      background: linear-gradient(180deg, rgba(16, 23, 38, 0.96) 0%, rgba(11, 15, 25, 0.99) 100%);
+      border: 1px solid #1e293b;
+    }
+  </style>
+</head>
+
+<body
+  class="bg-[#0b0f19] text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-5 lg:p-6 flex flex-col gap-4">
+
+    <!-- ================= HEADER ================= -->
+    <section class="scope-card rounded-2xl p-4 sm:p-5 shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l3-9 4 18 3-9h5" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Digital Modulation Visualizer</h1>
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                RF SCOPE ACTIVE
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">ASK (OOK) • BFSK • BPSK • QPSK • 4FSK • 8-QAM • 16-QAM Signal &amp;
+              Constellation Analyzer</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1 bg-[#070a12] p-1.5 rounded-xl border border-slate-800"
+            role="tablist" aria-label="Modulation Scheme">
+            <button type="button" data-scheme="ASK"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">ASK
+              (OOK)</button>
+            <button type="button" data-scheme="BFSK"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">BFSK</button>
+            <button type="button" data-scheme="BPSK"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">BPSK</button>
+            <button type="button" data-scheme="QPSK"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">QPSK
+              (4-PSK)</button>
+            <button type="button" data-scheme="4FSK"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">4FSK</button>
+            <button type="button" data-scheme="8QAM"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">8-QAM</button>
+            <button type="button" data-scheme="16QAM"
+              class="scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer">16-QAM</button>
+          </div>
+
+          <div id="mappingToggleContainer"
+            class="flex items-center gap-1 bg-[#070a12] p-1 rounded-xl border border-slate-800">
+            <button type="button" id="mapBinaryBtn"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer">Binary</button>
+            <button type="button" id="mapGrayBtn"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer">Gray</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Deck + RF Parameters -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 pt-4 items-stretch">
+
+        <!-- LEFT (7 cols): Binary Input & Stream Tools -->
+        <div
+          class="xl:col-span-7 flex flex-col justify-between gap-3 bg-[#070a12]/90 p-3.5 rounded-xl border border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="bitInput" class="text-xs font-medium text-slate-300 flex items-center gap-2">
+              <span>Binary Bit Sequence</span>
+              <span id="bitCountBadge"
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-400 border border-slate-700/70">8
+                / 24 bits</span>
+            </label>
+            <span id="inputWarning" class="text-[11px] font-mono text-amber-400 hidden">Strict binary: 0 &amp; 1 only
+              (max 24)</span>
+          </div>
+
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div class="relative flex-1 min-w-[180px]">
+              <input id="bitInput" type="text" value="11100011" maxlength="24" spellcheck="false" autocomplete="off"
+                placeholder="e.g. 11100011"
+                class="w-full bg-[#0b0f19] border border-slate-700 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 rounded-xl px-3.5 py-2 font-mono text-sm tracking-[0.2em] text-cyan-300 placeholder-slate-600 outline-none transition-all" />
+              <button id="resetBtn" type="button" title="Reset to 11100011"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono font-semibold text-slate-400 hover:text-cyan-300 px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700/80 transition-colors cursor-pointer">
+                11100011
+              </button>
+            </div>
+
+            <button id="cycleBitBtn" type="button"
+              title="Append alternating bit, or cycle stream forward by 1 bit when full"
+              class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.98] text-slate-950 font-mono text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-[0_0_16px_rgba(6,182,212,0.4)] transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Cycle Bit</span>
+            </button>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="append0Btn" type="button" title="Append 0 bit"
+                class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 font-mono text-xs font-semibold text-slate-300 transition-all cursor-pointer">+0</button>
+              <button id="append1Btn" type="button" title="Append 1 bit"
+                class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 font-mono text-xs font-semibold text-emerald-400 transition-all cursor-pointer">+1</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/70">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-mono text-slate-500 mr-1">Shift/Cycle:</span>
+              <button id="rotateLeftBtn" type="button" title="Rotate bits left (<<)"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 font-mono text-[11px] text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer">&laquo;
+                Rotate L</button>
+              <button id="rotateRightBtn" type="button" title="Rotate bits right (>>)"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 font-mono text-[11px] text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer">Rotate
+                R &raquo;</button>
+              <button id="popBitBtn" type="button" title="Remove last bit"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 font-mono text-[11px] text-slate-400 hover:text-rose-400 transition-colors cursor-pointer">-1
+                Bit</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="preset12Btn" type="button" title="Load 12-bit 8-QAM Tribit test stream"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 font-mono text-[11px] text-amber-300 hover:border-amber-500/40 transition-colors cursor-pointer">12b
+                (8-QAM)</button>
+              <button id="preset16Btn" type="button" title="Load 16-bit 16-QAM Quadbit test stream"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 font-mono text-[11px] text-cyan-300 hover:border-cyan-500/40 transition-colors cursor-pointer">16b
+                (16-QAM)</button>
+              <button id="randomBtn" type="button" title="Random 8-bit stream"
+                class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 active:scale-[0.98] border border-slate-700 text-[11px] font-mono font-medium text-emerald-300 flex items-center gap-1 transition-all cursor-pointer">
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Random</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT (5 cols): RF Parameters (cycles / amplitude / bit rate) -->
+        <div
+          class="xl:col-span-5 bg-[#070a12]/90 p-3.5 rounded-xl border border-slate-800/80 flex flex-col justify-between gap-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="cyclesSlider" class="text-xs font-medium text-slate-300">Carrier Cycles / Symbol (N_c)</label>
+              <span id="cyclesVal"
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-400 border border-slate-700/70">2
+                cyc/sym</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <input id="cyclesSlider" type="range" min="1" max="6" step="1" value="2" class="flex-1 min-w-0" />
+              <div class="flex items-center gap-1">
+                <button type="button"
+                  class="cyc-preset px-2 py-0.5 rounded font-mono text-[11px] bg-slate-900 text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer"
+                  data-cyc="1">1</button>
+                <button type="button"
+                  class="cyc-preset px-2 py-0.5 rounded font-mono text-[11px] bg-slate-900 text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer"
+                  data-cyc="2">2</button>
+                <button type="button"
+                  class="cyc-preset px-2 py-0.5 rounded font-mono text-[11px] bg-slate-900 text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer"
+                  data-cyc="3">3</button>
+                <button type="button"
+                  class="cyc-preset px-2 py-0.5 rounded font-mono text-[11px] bg-slate-900 text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer"
+                  data-cyc="4">4</button>
+                <button type="button"
+                  class="cyc-preset px-2 py-0.5 rounded font-mono text-[11px] bg-slate-900 text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer"
+                  data-cyc="6">6</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-1 border-t border-slate-800/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="ampSlider" class="text-xs font-medium text-slate-300">Carrier Amplitude (A_c)</label>
+              <span id="ampVal"
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-400 border border-slate-700/70">0.85
+                V</span>
+            </div>
+            <input id="ampSlider" type="range" min="0.30" max="1.00" step="0.05" value="0.85" class="w-full" />
+          </div>
+
+          <div class="pt-1 border-t border-slate-800/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="bitRateSlider" class="text-xs font-medium text-slate-300">Bit Rate (R_b)</label>
+              <span id="bitRateVal"
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-400 border border-slate-700/70">1.0
+                kbps</span>
+            </div>
+            <input id="bitRateSlider" type="range" min="0.5" max="8" step="0.5" value="1" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetry Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 mt-4 pt-3.5 border-t border-slate-800/80 font-mono">
+        <div class="bg-[#070a12] border border-slate-800/90 rounded-xl px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">Bit Rate (Rb)</div>
+          <div id="teleRb" class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">1.00 kbps</div>
+        </div>
+        <div class="bg-[#070a12] border border-slate-800/90 rounded-xl px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">Baud Rate (Rs)</div>
+          <div id="teleRs" class="text-xs sm:text-sm font-bold text-cyan-400 mt-0.5">0.50 kBd</div>
+        </div>
+        <div class="bg-[#070a12] border border-slate-800/90 rounded-xl px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">Bits / Symbol (k)</div>
+          <div id="teleK" class="text-xs sm:text-sm font-bold text-slate-100 mt-0.5">2 bits (Dibit)</div>
+        </div>
+        <div class="bg-[#070a12] border border-slate-800/90 rounded-xl px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">Order (M = 2^k)</div>
+          <div id="teleM" class="text-xs sm:text-sm font-bold text-purple-400 mt-0.5">M = 4</div>
+        </div>
+        <div class="bg-[#070a12] border border-slate-800/90 rounded-xl px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">Active Symbols</div>
+          <div id="teleSymCount" class="text-xs sm:text-sm font-bold text-amber-400 mt-0.5">4 symbols</div>
+        </div>
+        <div class="bg-[#070a12] border border-slate-800/90 rounded-xl px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">Spectral Eff. (η)</div>
+          <div id="teleEta" class="text-xs sm:text-sm font-bold text-cyan-300 mt-0.5">2.0 bps/Hz</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCOPES + SIDEBAR ================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+
+      <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
+
+        <!-- Interactive Bit Strip -->
+        <div class="scope-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="text-xs font-semibold text-slate-200">Interactive Bit Strip</span>
+            <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">(Click any bit to toggle 0 &harr;
+              1)</span>
+          </div>
+          <div id="clickableBitStrip" class="flex flex-wrap items-center gap-1.5 font-mono"></div>
+        </div>
+
+        <!-- CH1 -->
+        <div class="scope-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 scope-glow-cyan">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 shadow-[0_0_8px_#10b981]"></span>
+              <h2 class="text-xs sm:text-sm font-semibold text-slate-100">CH1: Baseband Digital Input (Unipolar NRZ-L)
+              </h2>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+              <span id="symbolGroupingLabel"
+                class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-emerald-300">2 bits/symbol
+                (Dibit)</span>
+              <span class="hidden sm:inline">Logic 1 = +V | Logic 0 = 0V</span>
+            </div>
+          </div>
+          <div
+            class="relative w-full h-[175px] sm:h-[195px] rounded-xl overflow-hidden bg-[#070a12] border border-slate-800/90">
+            <canvas id="digitalCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- CH2 -->
+        <div class="scope-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 flex-1 scope-glow-cyan">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 shadow-[0_0_8px_#06b6d4]"></span>
+              <h2 id="modulatedTitle" class="text-xs sm:text-sm font-semibold text-slate-100">CH2: Modulated RF Carrier
+              </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <span id="transitionLegend" class="flex items-center gap-1.5 text-amber-400 mr-1">
+                <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]"></span>
+                <span>Phase Shift Transition</span>
+              </span>
+              <button id="markersToggle" type="button"
+                class="px-2.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition-colors cursor-pointer">Markers:
+                ON</button>
+              <button id="animateToggle" type="button"
+                class="px-2.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 transition-colors cursor-pointer">Live
+                Sweep: OFF</button>
+            </div>
+          </div>
+          <div
+            class="relative w-full h-[245px] sm:h-[285px] rounded-xl overflow-hidden bg-[#070a12] border border-slate-800/90">
+            <canvas id="modulatedCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
+
+        <!-- Encoding Table -->
+        <div class="scope-card rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div>
+              <h3 class="text-xs sm:text-sm font-semibold text-white">Symbol Encoding Table</h3>
+              <p id="schemeSummary" class="text-[11px] text-slate-400 mt-0.5">M = 4 states | 2 bits/symbol</p>
+            </div>
+            <span id="bitsPerSymbolBadge"
+              class="px-2 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 font-mono text-xs font-bold text-cyan-300">k
+              = 2</span>
+          </div>
+
+          <div class="max-h-[235px] overflow-y-auto rounded-xl border border-slate-800 bg-[#070a12]">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10">
+                <tr class="border-b border-slate-800 bg-slate-900 text-[11px] font-mono text-slate-400">
+                  <th class="py-2 px-2.5">Bits</th>
+                  <th id="paramColHeader" class="py-2 px-2.5">Phase (φ)</th>
+                  <th class="py-2 px-2.5 text-right">State</th>
+                </tr>
+              </thead>
+              <tbody id="mappingTableBody" class="divide-y divide-slate-800/60 font-mono text-xs"></tbody>
+            </table>
+          </div>
+
+          <div class="bg-[#070a12] rounded-xl p-2.5 border border-slate-800/80 flex flex-col gap-1.5">
+            <div class="flex justify-between items-center text-[11px] text-slate-400">
+              <span>Symbol Stream (Hover to inspect)</span>
+              <span id="padNotice" class="text-amber-400 font-mono hidden">+0 padded</span>
+            </div>
+            <div id="symbolSequenceBadges" class="flex flex-wrap gap-1.5 font-mono text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Constellation / Spectrum -->
+        <div class="scope-card rounded-2xl p-4 flex flex-col gap-3 flex-1">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 id="constellationTitle" class="text-xs sm:text-sm font-semibold text-white">I/Q Phase Constellation
+              </h3>
+              <p id="constellationSubtitle" class="text-[11px] text-slate-400">Quadrature signal space</p>
+            </div>
+            <span id="constellationAxisBadge" class="text-[11px] font-mono text-slate-500">I / Q</span>
+          </div>
+
+          <div
+            class="relative w-full aspect-square max-h-[265px] mx-auto rounded-xl overflow-hidden bg-[#070a12] border border-slate-800/90 flex items-center justify-center">
+            <canvas id="constellationCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <div id="formulaBox"
+            class="mt-auto bg-[#070a12] border border-slate-800 rounded-xl p-2.5 font-mono text-[11px] text-cyan-200/90 leading-relaxed">
+            s(t) = A_c·sin(2π·f_c·t + φ_i)
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+      (function () {
+        'use strict';
+        const MAX_BITS = 24;
+
+        // --- State ---
+        const state = {
+          rawBits: '11100011',
+          scheme: 'QPSK',
+          bitMapping: 'GRAY',
+          cyclesPerSymbol: 2,
+          amplitude: 0.85,
+          bitRateKbps: 1.0,
+          showMarkers: true,
+          animateSweep: false,
+          phaseOffset: 0,
+          hoveredSymbolIdx: -1,
+          hoveredSymbolBits: null,
+          hoveredLevelBits: null,
+          crosshair: null
+        };
+
+        // --- 8-QAM / 16-QAM constellation builders ---
+        function build8QAMLevels(isGray) {
+          const rMax = Math.sqrt(10);
+          const iGrayOrder = [-3, -1, 3, 1];
+          const iBinOrder = [-3, -1, 1, 3];
+          const qOrder = [-1, 1];
+          const iCodes = ['00', '01', '10', '11'];
+          const qCodes = ['0', '1'];
+          const palette = ['#f43f5e', '#fb7185', '#f59e0b', '#fbbf24', '#10b981', '#34d399', '#06b6d4', '#38bdf8'];
+          const levels = [];
+          let idx = 0;
+          for (let qi = 0; qi < 2; qi++) {
+            for (let ii = 0; ii < 4; ii++) {
+              const bits = qCodes[qi] + iCodes[ii];
+              const rawI = (isGray ? iGrayOrder : iBinOrder)[ii];
+              const rawQ = qOrder[qi];
+              const normI = rawI / rMax, normQ = rawQ / rMax;
+              const ampMult = Math.hypot(normI, normQ);
+              const phaseDeg = (Math.round((Math.atan2(normQ, normI) * 180) / Math.PI) + 360) % 360;
+              levels.push({
+                bits, rawI, rawQ, normI, normQ, ampMult, freqMult: 1.0, phaseDeg,
+                label: `(${rawI > 0 ? '+' + rawI : rawI},${rawQ > 0 ? '+' + rawQ : rawQ}) ${phaseDeg}°`,
+                color: palette[idx % palette.length]
+              });
+              idx++;
+            }
+          }
+          return levels.sort((a, b) => a.bits.localeCompare(b.bits));
+        }
+
+        function build16QAMLevels(isGray) {
+          const rMax = Math.sqrt(18);
+          const grayAxis = [-3, -1, 3, 1];
+          const binAxis = [-3, -1, 1, 3];
+          const twoBits = ['00', '01', '10', '11'];
+          const palette = [
+            '#f43f5e', '#fb7185', '#e11d48', '#fda4af',
+            '#f59e0b', '#fbbf24', '#d97706', '#fcd34d',
+            '#10b981', '#34d399', '#059669', '#6ee7b7',
+            '#06b6d4', '#38bdf8', '#0284c7', '#7dd3fc'
+          ];
+          const levels = [];
+          let idx = 0;
+          for (let ii = 0; ii < 4; ii++) {
+            for (let qi = 0; qi < 4; qi++) {
+              const bits = twoBits[ii] + twoBits[qi];
+              const rawI = (isGray ? grayAxis : binAxis)[ii];
+              const rawQ = (isGray ? grayAxis : binAxis)[qi];
+              const normI = rawI / rMax, normQ = rawQ / rMax;
+              const ampMult = Math.hypot(normI, normQ);
+              const phaseDeg = (Math.round((Math.atan2(normQ, normI) * 180) / Math.PI) + 360) % 360;
+              levels.push({
+                bits, rawI, rawQ, normI, normQ, ampMult, freqMult: 1.0, phaseDeg,
+                label: `(${rawI > 0 ? '+' + rawI : rawI},${rawQ > 0 ? '+' + rawQ : rawQ}) ${phaseDeg}°`,
+                color: palette[idx % palette.length]
+              });
+              idx++;
+            }
+          }
+          return levels.sort((a, b) => a.bits.localeCompare(b.bits));
+        }
+
+        // --- Scheme configs ---
+        function getSchemeConfig() {
+          const isGray = state.bitMapping === 'GRAY';
+          const configs = {
+            ASK: {
+              name: 'ASK / OOK (On-Off Keying)', shortName: 'ASK (OOK)',
+              bitsPerSymbol: 1, groupName: 'Unibit', isQAM: false, isFSK: false,
+              paramHeader: 'Amplitude',
+              formula: 's(t) = A_i · sin(2π·f_c·t),  A_i ∈ {0V, +A_c}',
+              constellationTitle: '1D OOK Signal Space',
+              constellationSub: 'In-phase amplitude levels (0V vs +A_c)',
+              axisBadge: 'I-Axis', transitionLabel: 'OOK Keying Transition',
+              levels: [
+                { bits: '0', label: '0V (OFF)', normI: 0.0, normQ: 0.0, ampMult: 0.0, freqMult: 1.0, phaseDeg: 0, color: '#64748b' },
+                { bits: '1', label: '+A_c (ON)', normI: 1.0, normQ: 0.0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, color: '#06b6d4' }
+              ]
+            },
+            BFSK: {
+              name: 'BFSK (Binary Frequency Shift Keying)', shortName: 'BFSK',
+              bitsPerSymbol: 1, groupName: 'Unibit', isQAM: false, isFSK: true,
+              paramHeader: 'Frequency',
+              formula: 's(t) = A_c · sin(2π·f_i·t),  f₁ = 1×N_c, f₂ = 2×N_c',
+              constellationTitle: 'BFSK Frequency Spectrum',
+              constellationSub: 'Orthogonal frequency bins f₁ & f₂',
+              axisBadge: 'Freq (Hz)', transitionLabel: 'Frequency Shift Marker',
+              levels: [
+                { bits: '0', label: 'f₁ (1×N_c)', normI: 1.0, normQ: 0.0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, toneName: 'f₁', color: '#10b981' },
+                { bits: '1', label: 'f₂ (2×N_c)', normI: 1.0, normQ: 0.0, ampMult: 1.0, freqMult: 2.0, phaseDeg: 0, toneName: 'f₂', color: '#06b6d4' }
+              ]
+            },
+            BPSK: {
+              name: 'BPSK (Binary Phase Shift Keying)', shortName: 'BPSK',
+              bitsPerSymbol: 1, groupName: 'Unibit', isQAM: false, isFSK: false,
+              paramHeader: 'Phase (φ)',
+              formula: 's(t) = A_c · sin(2π·f_c·t + φ_i),  φ_i ∈ {180°, 0°}',
+              constellationTitle: 'BPSK Phase Constellation',
+              constellationSub: 'Antipodal I-axis states (180°, 0°)',
+              axisBadge: 'I / Q', transitionLabel: '180° Phase Reversal',
+              levels: [
+                { bits: '0', label: '180° (π)', normI: -1.0, normQ: 0.0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 180, color: '#f43f5e' },
+                { bits: '1', label: '0° (0)', normI: 1.0, normQ: 0.0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, color: '#06b6d4' }
+              ]
+            },
+            QPSK: {
+              name: `QPSK / 4-PSK (${isGray ? 'Gray' : 'Binary'} Coded)`, shortName: 'QPSK',
+              bitsPerSymbol: 2, groupName: 'Dibit', isQAM: false, isFSK: false,
+              paramHeader: 'Phase (φ)',
+              formula: isGray
+                ? 's(t) = A_c·sin(2π·f_c·t + φ_i) [Gray: 00→0°, 01→90°, 11→180°, 10→270°]'
+                : 's(t) = A_c·sin(2π·f_c·t + φ_i) [Binary: 00→0°, 01→90°, 10→180°, 11→270°]',
+              constellationTitle: 'QPSK (4-PSK) Constellation',
+              constellationSub: `${isGray ? 'Gray-coded' : 'Binary-coded'} quadrature states`,
+              axisBadge: 'I / Q', transitionLabel: 'Phase Shift Transition',
+              levels: isGray
+                ? [
+                  { bits: '00', label: '0° (0)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, color: '#10b981' },
+                  { bits: '01', label: '90° (π/2)', normI: 0, normQ: 1, ampMult: 1.0, freqMult: 1.0, phaseDeg: 90, color: '#3b82f6' },
+                  { bits: '11', label: '180° (π)', normI: -1, normQ: 0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 180, color: '#f59e0b' },
+                  { bits: '10', label: '270° (3π/2)', normI: 0, normQ: -1, ampMult: 1.0, freqMult: 1.0, phaseDeg: 270, color: '#06b6d4' }
+                ]
+                : [
+                  { bits: '00', label: '0° (0)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, color: '#10b981' },
+                  { bits: '01', label: '90° (π/2)', normI: 0, normQ: 1, ampMult: 1.0, freqMult: 1.0, phaseDeg: 90, color: '#3b82f6' },
+                  { bits: '10', label: '180° (π)', normI: -1, normQ: 0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 180, color: '#f59e0b' },
+                  { bits: '11', label: '270° (3π/2)', normI: 0, normQ: -1, ampMult: 1.0, freqMult: 1.0, phaseDeg: 270, color: '#06b6d4' }
+                ]
+            },
+            '4FSK': {
+              name: `4FSK — 4-Level FSK (${isGray ? 'Gray' : 'Binary'} Coded)`, shortName: '4FSK',
+              bitsPerSymbol: 2, groupName: 'Dibit', isQAM: false, isFSK: true,
+              paramHeader: 'Tone / Freq',
+              formula: isGray
+                ? 's(t) = A_c·sin(2π·f_i·t) [Gray: 00→f₁, 01→f₂, 11→f₃, 10→f₄]'
+                : 's(t) = A_c·sin(2π·f_i·t) [Binary: 00→f₁, 01→f₂, 10→f₃, 11→f₄]',
+              constellationTitle: '4FSK Orthogonal Spectrum',
+              constellationSub: '4 discrete tones f₁, f₂, f₃, f₄ (Δf spacing)',
+              axisBadge: 'Freq (Hz)', transitionLabel: '4-Tone Frequency Shift',
+              levels: isGray
+                ? [
+                  { bits: '00', label: 'f₁ (1×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, toneName: 'f₁', color: '#10b981' },
+                  { bits: '01', label: 'f₂ (2×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 2.0, phaseDeg: 0, toneName: 'f₂', color: '#3b82f6' },
+                  { bits: '11', label: 'f₃ (3×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 3.0, phaseDeg: 0, toneName: 'f₃', color: '#f59e0b' },
+                  { bits: '10', label: 'f₄ (4×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 4.0, phaseDeg: 0, toneName: 'f₄', color: '#f43f5e' }
+                ]
+                : [
+                  { bits: '00', label: 'f₁ (1×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 1.0, phaseDeg: 0, toneName: 'f₁', color: '#10b981' },
+                  { bits: '01', label: 'f₂ (2×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 2.0, phaseDeg: 0, toneName: 'f₂', color: '#3b82f6' },
+                  { bits: '10', label: 'f₃ (3×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 3.0, phaseDeg: 0, toneName: 'f₃', color: '#f59e0b' },
+                  { bits: '11', label: 'f₄ (4×N_c)', normI: 1, normQ: 0, ampMult: 1.0, freqMult: 4.0, phaseDeg: 0, toneName: 'f₄', color: '#f43f5e' }
+                ]
+            },
+            '8QAM': {
+              name: `8-QAM Rectangular 2×4 (${isGray ? 'Gray' : 'Binary'} Coded)`, shortName: '8-QAM',
+              bitsPerSymbol: 3, groupName: 'Tribit', isQAM: true, isFSK: false,
+              paramHeader: '(I, Q) / φ',
+              formula: 's(t) = A_c·[I_n·cos(ω_c t) − Q_n·sin(ω_c t)] = R_n·A_c·cos(ω_c t + φ_n),  R_max = √10',
+              constellationTitle: '8-QAM Constellation (2×4)',
+              constellationSub: '2 amplitude rings (0.45, 1.00) × 8 states',
+              axisBadge: 'I / Q', transitionLabel: 'Amplitude + Phase Shift',
+              levels: build8QAMLevels(isGray)
+            },
+            '16QAM': {
+              name: `16-QAM Square 4×4 (${isGray ? 'Gray' : 'Binary'} Coded)`, shortName: '16-QAM',
+              bitsPerSymbol: 4, groupName: 'Quadbit', isQAM: true, isFSK: false,
+              paramHeader: '(I, Q) / φ',
+              formula: 's(t) = A_c·[I_n·cos(ω_c t) − Q_n·sin(ω_c t)],  I,Q ∈ {±1, ±3}/√18 (3 Amp Rings)',
+              constellationTitle: '16-QAM Constellation (4×4)',
+              constellationSub: '3 amplitude rings (0.33, 0.75, 1.00) × 16 states',
+              axisBadge: 'I / Q', transitionLabel: '16-QAM Envelope/Phase Jump',
+              levels: build16QAMLevels(isGray)
+            }
+          };
+          return configs[state.scheme];
+        }
+
+        // --- DOM refs ---
+        const $ = (id) => document.getElementById(id);
+        const bitInput = $('bitInput'), bitCountBadge = $('bitCountBadge'), inputWarning = $('inputWarning');
+        const resetBtn = $('resetBtn'), cycleBitBtn = $('cycleBitBtn');
+        const append0Btn = $('append0Btn'), append1Btn = $('append1Btn');
+        const rotateLeftBtn = $('rotateLeftBtn'), rotateRightBtn = $('rotateRightBtn'), popBitBtn = $('popBitBtn');
+        const preset12Btn = $('preset12Btn'), preset16Btn = $('preset16Btn'), randomBtn = $('randomBtn');
+
+        const schemeBtns = document.querySelectorAll('.scheme-btn');
+        const mappingToggleContainer = $('mappingToggleContainer');
+        const mapBinaryBtn = $('mapBinaryBtn'), mapGrayBtn = $('mapGrayBtn');
+
+        const cyclesSlider = $('cyclesSlider'), cyclesVal = $('cyclesVal');
+        const cycPresets = document.querySelectorAll('.cyc-preset');
+        const ampSlider = $('ampSlider'), ampVal = $('ampVal');
+        const bitRateSlider = $('bitRateSlider'), bitRateVal = $('bitRateVal');
+
+        const teleRb = $('teleRb'), teleRs = $('teleRs'), teleK = $('teleK');
+        const teleM = $('teleM'), teleSymCount = $('teleSymCount'), teleEta = $('teleEta');
+
+        const clickableBitStrip = $('clickableBitStrip'), modulatedTitle = $('modulatedTitle');
+        const symbolGroupingLabel = $('symbolGroupingLabel'), transitionLegend = $('transitionLegend');
+        const markersToggle = $('markersToggle'), animateToggle = $('animateToggle');
+
+        const schemeSummary = $('schemeSummary'), bitsPerSymbolBadge = $('bitsPerSymbolBadge');
+        const paramColHeader = $('paramColHeader'), mappingTableBody = $('mappingTableBody');
+        const padNotice = $('padNotice'), symbolSequenceBadges = $('symbolSequenceBadges');
+        const constellationTitle = $('constellationTitle'), constellationSubtitle = $('constellationSubtitle');
+        const constellationAxisBadge = $('constellationAxisBadge'), formulaBox = $('formulaBox');
+
+        const digitalCanvas = $('digitalCanvas'), modulatedCanvas = $('modulatedCanvas');
+        const constellationCanvas = $('constellationCanvas');
+
+        // --- Symbol grouping ---
+        function getProcessedSymbols() {
+          const schemeObj = getSchemeConfig();
+          const k = schemeObj.bitsPerSymbol;
+          const raw = state.rawBits.replace(/[^01]/g, '') || '0';
+          let bits = raw, paddedCount = 0;
+          while (bits.length % k !== 0) { bits += '0'; paddedCount++; }
+          const symbols = [];
+          for (let i = 0; i < bits.length; i += k) {
+            const chunk = bits.slice(i, i + k);
+            const level = schemeObj.levels.find(l => l.bits === chunk) || schemeObj.levels[0];
+            symbols.push({ bits: chunk, index: i / k, hasPadding: i + k > raw.length, level });
+          }
+          return { rawLength: raw.length, bits, paddedCount, symbols };
+        }
+
+        // --- Canvas helpers ---
+        function setupCanvas(canvas) {
+          const dpr = window.devicePixelRatio || 1;
+          const rect = canvas.getBoundingClientRect();
+          const width = Math.max(10, Math.floor(rect.width));
+          const height = Math.max(10, Math.floor(rect.height));
+          if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+          }
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          return { ctx, width, height };
+        }
+
+        function drawGrid(ctx, w, h, step) {
+          step = step || 40;
+          ctx.strokeStyle = '#162033';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = step; x < w; x += step) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); }
+          for (let y = step; y < h; y += step) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); }
+          ctx.stroke();
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        function showWarning(msg) {
+          inputWarning.textContent = msg;
+          inputWarning.classList.remove('hidden');
+          clearTimeout(bitInput._warnTimer);
+          bitInput._warnTimer = setTimeout(() => inputWarning.classList.add('hidden'), 2000);
+        }
+
+        function setBits(newBits) {
+          const cleaned = newBits.replace(/[^01]/g, '').slice(0, MAX_BITS);
+          state.rawBits = cleaned.length > 0 ? cleaned : '0';
+          bitInput.value = state.rawBits;
+          updateAll();
+        }
+
+        // ================= RENDER: CH1 Digital =================
+        function renderDigital() {
+          const { ctx, width: w, height: h } = setupCanvas(digitalCanvas);
+          ctx.clearRect(0, 0, w, h);
+          drawGrid(ctx, w, h);
+          const cfg = getSchemeConfig();
+          const k = cfg.bitsPerSymbol;
+          const { bits, symbols } = getProcessedSymbols();
+          const n = bits.length;
+          if (!n) return;
+
+          const bitW = w / n;
+          const hi = h * 0.22, lo = h * 0.78;
+
+          if (state.hoveredSymbolIdx >= 0 && state.hoveredSymbolIdx < symbols.length) {
+            ctx.fillStyle = 'rgba(6,182,212,0.08)';
+            ctx.fillRect(state.hoveredSymbolIdx * bitW * k, 0, bitW * k, h);
+          }
+
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = 'rgba(16,185,129,0.6)';
+          ctx.shadowBlur = 6;
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            const y = bits[i] === '1' ? hi : lo;
+            const x0 = i * bitW, x1 = (i + 1) * bitW;
+            if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
+            ctx.lineTo(x1, y);
+            if (i < n - 1) ctx.lineTo(x1, bits[i + 1] === '1' ? hi : lo);
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // symbol separators
+          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          for (let s = 1; s < symbols.length; s++) {
+            const x = s * bitW * k + 0.5;
+            ctx.moveTo(x, 0); ctx.lineTo(x, h);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillText('+V', 6, hi - 6);
+          ctx.fillText('0V', 6, lo + 14);
+        }
+
+        // ================= RENDER: CH2 Modulated =================
+        function renderModulated() {
+          const { ctx, width: w, height: h } = setupCanvas(modulatedCanvas);
+          ctx.clearRect(0, 0, w, h);
+          drawGrid(ctx, w, h);
+          const cfg = getSchemeConfig();
+          const { symbols } = getProcessedSymbols();
+          const nSym = symbols.length;
+          if (!nSym) return;
+
+          const mid = h / 2;
+          const maxAmp = h * 0.42;
+          const Ac = state.amplitude;
+          const cyc = state.cyclesPerSymbol;
+
+          // cumulative cycles (phase-continuous FSK)
+          const cum = new Array(nSym).fill(0);
+          if (cfg.isFSK) {
+            let acc = 0;
+            for (let i = 0; i < nSym; i++) { cum[i] = acc; acc += symbols[i].level.freqMult * cyc; }
+          }
+
+          if (state.hoveredSymbolIdx >= 0 && state.hoveredSymbolIdx < nSym) {
+            ctx.fillStyle = 'rgba(6,182,212,0.07)';
+            ctx.fillRect(state.hoveredSymbolIdx * (w / nSym), 0, w / nSym, h);
+          }
+
+          const phaseShift = state.animateSweep ? state.phaseOffset : 0;
+
+          for (let i = 0; i < nSym; i++) {
+            const lvl = symbols[i].level;
+            const x0 = i * (w / nSym), x1 = (i + 1) * (w / nSym);
+            const phi = (lvl.phaseDeg || 0) * Math.PI / 180;
+            const amp = maxAmp * Ac * (lvl.ampMult != null ? lvl.ampMult : 1);
+
+            ctx.strokeStyle = lvl.color;
+            ctx.lineWidth = 1.6;
+            ctx.globalAlpha = symbols[i].hasPadding ? 0.5 : 1;
+            ctx.beginPath();
+            const startX = Math.floor(x0), endX = Math.ceil(x1);
+            for (let x = startX; x <= endX; x++) {
+              const xx = Math.min(Math.max(x, x0), x1);
+              const local = (xx - x0) / (x1 - x0);
+              let theta;
+              if (cfg.isFSK) {
+                theta = 2 * Math.PI * (cum[i] + lvl.freqMult * cyc * local) - phaseShift;
+              } else {
+                theta = 2 * Math.PI * cyc * local + phi - phaseShift;
+              }
+              const y = mid - amp * Math.sin(theta);
+              if (x === startX) ctx.moveTo(xx, y); else ctx.lineTo(xx, y);
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          // zero line
+          ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, mid + 0.5); ctx.lineTo(w, mid + 0.5); ctx.stroke();
+
+          // transition markers
+          if (state.showMarkers) {
+            ctx.strokeStyle = 'rgba(245,158,11,0.65)';
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            for (let i = 1; i < nSym; i++) {
+              const x = i * (w / nSym) + 0.5;
+              ctx.moveTo(x, 0); ctx.lineTo(x, h);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#f59e0b';
+            for (let i = 1; i < nSym; i++) {
+              ctx.beginPath(); ctx.arc(i * (w / nSym), mid, 2.5, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+
+          // crosshair readout
+          if (state.crosshair) {
+            const x = state.crosshair.x;
+            ctx.strokeStyle = 'rgba(226,232,240,0.5)';
+            ctx.setLineDash([2, 3]);
+            ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); ctx.stroke();
+            ctx.setLineDash([]);
+
+            const i = Math.min(nSym - 1, Math.max(0, Math.floor((x / w) * nSym)));
+            const sym = symbols[i];
+            const label = `Sym ${i + 1} [${sym.bits}] ${sym.level.label}`;
+            ctx.font = '11px "JetBrains Mono", monospace';
+            const tw = ctx.measureText(label).width;
+            let bx = x + 10;
+            if (bx + tw + 12 > w) bx = x - tw - 20;
+            ctx.fillStyle = 'rgba(7,10,18,0.92)';
+            ctx.strokeStyle = '#334155';
+            roundRect(ctx, bx, 8, tw + 12, 20, 6);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = sym.level.color;
+            ctx.fillText(label, bx + 6, 22);
+          }
+        }
+
+        // ================= RENDER: Constellation / Spectrum =================
+        function drawSpectrumView(ctx, w, h, cfg, symbols, usedBits) {
+          const tones = cfg.levels;
+          const n = tones.length;
+          const baseY = h * 0.72;
+          const maxH = h * 0.5;
+
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(w * 0.06, baseY + 0.5); ctx.lineTo(w * 0.94, baseY + 0.5); ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillText('f (Hz) →', w * 0.78, baseY + 16);
+
+          const xOf = (i) => (n === 1 ? w / 2 : w * (0.12 + 0.76 * (i / (n - 1))));
+
+          // tone-hop arrows between consecutive symbols
+          ctx.strokeStyle = 'rgba(245,158,11,0.45)';
+          for (let i = 1; i < symbols.length; i++) {
+            const ia = tones.findIndex(t => t.bits === symbols[i - 1].bits);
+            const ib = tones.findIndex(t => t.bits === symbols[i].bits);
+            if (ia < 0 || ib < 0 || ia === ib) continue;
+            const x1 = xOf(ia), x2 = xOf(ib), y = baseY + 26;
+            ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+            const dir = Math.sign(x2 - x1) || 1;
+            ctx.beginPath();
+            ctx.moveTo(x2, y);
+            ctx.lineTo(x2 - 5 * dir, y - 3);
+            ctx.lineTo(x2 - 5 * dir, y + 3);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(245,158,11,0.55)';
+            ctx.fill();
+          }
+
+          tones.forEach((lvl, i) => {
+            const x = xOf(i);
+            const isUsed = usedBits.has(lvl.bits);
+            const isHover = state.hoveredLevelBits === lvl.bits || state.hoveredSymbolBits === lvl.bits;
+            const hgt = maxH * (isUsed ? 1 : 0.4) * (isHover ? 1.08 : 1);
+            const top = baseY - hgt;
+
+            ctx.fillStyle = lvl.color + '2e';
+            ctx.beginPath();
+            ctx.moveTo(x - 16, baseY);
+            ctx.quadraticCurveTo(x, top - 6, x + 16, baseY);
+            ctx.closePath();
+            ctx.fill();
+
+            if (isUsed || isHover) { ctx.shadowColor = lvl.color; ctx.shadowBlur = 10; }
+            ctx.strokeStyle = lvl.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x, baseY); ctx.lineTo(x, top); ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            ctx.globalAlpha = isUsed ? 1 : 0.55;
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = isUsed ? '#e2e8f0' : '#94a3b8';
+            ctx.fillText(lvl.toneName || lvl.bits, x, top - 8);
+            ctx.fillStyle = lvl.color;
+            ctx.fillText(lvl.bits, x, baseY + 16);
+            ctx.textAlign = 'left';
+            ctx.globalAlpha = 1;
+          });
+        }
+
+        function renderConstellation() {
+          const { ctx, width: w, height: h } = setupCanvas(constellationCanvas);
+          ctx.clearRect(0, 0, w, h);
+          const cfg = getSchemeConfig();
+          const { symbols } = getProcessedSymbols();
+          const usedBits = new Set(symbols.map(s => s.bits));
+
+          if (cfg.isFSK) { drawSpectrumView(ctx, w, h, cfg, symbols, usedBits); return; }
+
+          const cx = w / 2, cy = h / 2;
+          const R = Math.min(w, h) * 0.40;
+
+          // amplitude rings
+          ctx.strokeStyle = '#1e293b';
+          ctx.setLineDash([3, 4]);
+          [0.333, 0.667, 1].forEach(r => {
+            ctx.beginPath(); ctx.arc(cx, cy, R * r, 0, Math.PI * 2); ctx.stroke();
+          });
+          ctx.setLineDash([]);
+
+          // axes
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - R * 1.15, cy); ctx.lineTo(cx + R * 1.15, cy);
+          ctx.moveTo(cx, cy - R * 1.15); ctx.lineTo(cx, cy + R * 1.15);
+          ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillText('I', cx + R * 1.15 - 10, cy - 6);
+          ctx.fillText('Q', cx + 6, cy - R * 1.15 + 12);
+
+          // trajectory arrows between consecutive symbols
+          for (let i = 1; i < symbols.length; i++) {
+            const a = symbols[i - 1].level, b = symbols[i].level;
+            const x1 = cx + a.normI * R, y1 = cy - a.normQ * R;
+            const x2 = cx + b.normI * R, y2 = cy - b.normQ * R;
+            if (x1 === x2 && y1 === y2) continue;
+            ctx.strokeStyle = 'rgba(245,158,11,0.5)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - 6 * Math.cos(ang) + 3 * Math.sin(ang), y2 - 6 * Math.sin(ang) - 3 * Math.cos(ang));
+            ctx.lineTo(x2 - 6 * Math.cos(ang) - 3 * Math.sin(ang), y2 - 6 * Math.sin(ang) + 3 * Math.cos(ang));
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(245,158,11,0.7)';
+            ctx.fill();
+          }
+
+          // points
+          cfg.levels.forEach(lvl => {
+            const isUsed = usedBits.has(lvl.bits);
+            const isHover = state.hoveredLevelBits === lvl.bits || state.hoveredSymbolBits === lvl.bits;
+            const x = cx + lvl.normI * R;
+            const y = cy - lvl.normQ * R;
+            const r = isHover ? 6.5 : 5;
+
+            ctx.globalAlpha = isUsed ? 1 : 0.35;
+            if (isUsed) { ctx.shadowColor = lvl.color; ctx.shadowBlur = 10; }
+            ctx.fillStyle = lvl.color;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+
+            if (isHover) {
+              ctx.strokeStyle = '#f59e0b';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            ctx.fillStyle = isUsed ? '#e2e8f0' : '#64748b';
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(lvl.bits, x, y - 10);
+            ctx.textAlign = 'left';
+            ctx.globalAlpha = 1;
+          });
+        }
+
+        function renderAllCanvases() {
+          renderDigital();
+          renderModulated();
+          renderConstellation();
+        }
+
+        // ================= UI SYNC =================
+        function refreshTelemetry() {
+          const cfg = getSchemeConfig();
+          const { symbols } = getProcessedSymbols();
+          const k = cfg.bitsPerSymbol;
+          const M = cfg.levels.length;
+          teleRb.textContent = `${state.bitRateKbps.toFixed(2)} kbps`;
+          teleRs.textContent = `${(state.bitRateKbps / k).toFixed(2)} kBd`;
+          teleK.textContent = `${k} bit${k > 1 ? 's' : ''} (${cfg.groupName})`;
+          teleM.textContent = `M = ${M}`;
+          teleSymCount.textContent = `${symbols.length} symbol${symbols.length === 1 ? '' : 's'}`;
+          teleEta.textContent = `${k.toFixed(1)} bps/Hz`;
+        }
+
+        function refreshParamReadouts() {
+          cyclesVal.textContent = `${state.cyclesPerSymbol} cyc/sym`;
+          ampVal.textContent = `${state.amplitude.toFixed(2)} V`;
+          bitRateVal.textContent = `${state.bitRateKbps.toFixed(1)} kbps`;
+          cycPresets.forEach(btn => {
+            const active = parseInt(btn.dataset.cyc, 10) === state.cyclesPerSymbol;
+            btn.className = active
+              ? 'cyc-preset px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 cursor-pointer'
+              : 'cyc-preset px-2 py-0.5 rounded font-mono text-[11px] bg-slate-900 text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer';
+          });
+        }
+
+        function updateUI() {
+          const schemeObj = getSchemeConfig();
+          const { rawLength, paddedCount, symbols } = getProcessedSymbols();
+          const k = schemeObj.bitsPerSymbol;
+          const M = schemeObj.levels.length;
+
+          // 1. Scheme tabs
+          schemeBtns.forEach(btn => {
+            const isActive = btn.dataset.scheme === state.scheme;
+            btn.className = isActive
+              ? 'scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all bg-cyan-500 text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.45)] cursor-pointer'
+              : 'scheme-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 cursor-pointer';
+          });
+
+          // 2. Binary/Gray toggle
+          mappingToggleContainer.classList.toggle('hidden', k < 2);
+          mapBinaryBtn.className = state.bitMapping === 'BINARY'
+            ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold bg-slate-800 text-cyan-300 border border-cyan-500/40 cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium text-slate-500 hover:text-slate-300 cursor-pointer';
+          mapGrayBtn.className = state.bitMapping === 'GRAY'
+            ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold bg-slate-800 text-cyan-300 border border-cyan-500/40 cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium text-slate-500 hover:text-slate-300 cursor-pointer';
+
+          // 3. Readouts
+          bitCountBadge.textContent = `${state.rawBits.length} / ${MAX_BITS} bits`;
+          refreshParamReadouts();
+          refreshTelemetry();
+
+          // 4. Clickable bit strip (grouped by symbol)
+          let stripHtml = '';
+          symbols.forEach((sym, sIdx) => {
+            const innerBtns = sym.bits.split('').map((b, offset) => {
+              const bitIdx = sIdx * k + offset;
+              const isPadded = bitIdx >= rawLength;
+              const isOne = b === '1';
+              if (isPadded) {
+                return `<span title="Auto zero-padded bit to complete ${schemeObj.groupName} (${k} bits)"
+                class="w-6 h-7 rounded-md font-mono text-xs font-semibold border border-dashed border-amber-500/40 bg-amber-500/5 text-amber-400/75 flex items-center justify-center select-none">0</span>`;
+              }
+              return `<button type="button" data-bit-idx="${bitIdx}" data-sym-idx="${sIdx}" data-sym-bits="${sym.bits}"
+              title="Bit #${bitIdx + 1} (${schemeObj.groupName} #${sIdx + 1}): Click to toggle ${isOne ? '1 → 0' : '0 → 1'}"
+              class="bit-toggle-btn w-6 sm:w-7 h-7 rounded-md font-mono text-xs font-bold border transition-all active:scale-90 cursor-pointer ${isOne
+                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25 shadow-[0_0_8px_rgba(16,185,129,0.2)]'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                }">${b}</button>`;
+            }).join('');
+            stripHtml += `<div class="inline-flex items-center gap-0.5 p-1 rounded-lg border bg-[#070a12]/75" style="border-color:${sym.level.color}45">${innerBtns}</div>`;
+          });
+          clickableBitStrip.innerHTML = stripHtml;
+
+          document.querySelectorAll('.bit-toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const bIdx = parseInt(btn.dataset.bitIdx, 10);
+              const arr = state.rawBits.split('');
+              if (bIdx < arr.length) {
+                arr[bIdx] = arr[bIdx] === '1' ? '0' : '1';
+                setBits(arr.join(''));
+              }
+            });
+            btn.addEventListener('mouseenter', () => {
+              state.hoveredSymbolIdx = parseInt(btn.dataset.symIdx, 10);
+              state.hoveredSymbolBits = btn.dataset.symBits;
+              renderAllCanvases();
+            });
+            btn.addEventListener('mouseleave', () => {
+              state.hoveredSymbolIdx = -1;
+              state.hoveredSymbolBits = null;
+              renderAllCanvases();
+            });
+          });
+
+          // 5. Scope headers & legends
+          modulatedTitle.textContent = `CH2: Modulated RF Carrier — ${schemeObj.name}`;
+          symbolGroupingLabel.textContent = `${k} bit${k > 1 ? 's' : ''}/symbol (${schemeObj.groupName})`;
+          transitionLegend.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]"></span>
+          <span>${schemeObj.transitionLabel}</span>`;
+          markersToggle.textContent = `Markers: ${state.showMarkers ? 'ON' : 'OFF'}`;
+          animateToggle.textContent = `Live Sweep: ${state.animateSweep ? 'ON' : 'OFF'}`;
+
+          // 6. Sidebar metadata
+          schemeSummary.textContent = `M = ${M} states | ${k} bit${k > 1 ? 's' : ''}/symbol (${schemeObj.groupName})`;
+          bitsPerSymbolBadge.textContent = `k = ${k}`;
+          paramColHeader.textContent = schemeObj.paramHeader;
+          constellationTitle.textContent = schemeObj.constellationTitle;
+          constellationSubtitle.textContent = schemeObj.constellationSub;
+          constellationAxisBadge.textContent = schemeObj.axisBadge;
+          formulaBox.textContent = schemeObj.formula;
+
+          // 7. Encoding table
+          mappingTableBody.innerHTML = schemeObj.levels.map(lvl => {
+            const isUsed = symbols.some(s => s.bits === lvl.bits);
+            return `
+            <tr data-lvl-bits="${lvl.bits}" class="map-row cursor-pointer transition-colors ${isUsed ? 'bg-slate-900/55 hover:bg-slate-800/80' : 'opacity-45 hover:opacity-80'}">
+              <td class="py-1.5 px-2.5 font-bold text-slate-100">${lvl.bits}</td>
+              <td class="py-1.5 px-2.5 text-slate-300 text-[11px]">${lvl.label}</td>
+              <td class="py-1.5 px-2.5 text-right">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold" style="background:${lvl.color}1a; color:${lvl.color}; border:1px solid ${lvl.color}55;">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background:${lvl.color}"></span>
+                  ${isUsed ? 'TX' : 'IDLE'}
+                </span>
+              </td>
+            </tr>`;
+          }).join('');
+
+          mappingTableBody.querySelectorAll('.map-row').forEach(row => {
+            row.addEventListener('mouseenter', () => { state.hoveredLevelBits = row.dataset.lvlBits; renderAllCanvases(); });
+            row.addEventListener('mouseleave', () => { state.hoveredLevelBits = null; renderAllCanvases(); });
+          });
+
+          // 8. Symbol pills
+          symbolSequenceBadges.innerHTML = symbols.map((s, i) => `
+          <span class="sym-pill px-2 py-1 rounded-md font-mono text-[11px] font-bold border cursor-default transition-transform hover:scale-105"
+            data-sym-i="${i}" title="Symbol ${i + 1}: [${s.bits}] → ${s.level.label}"
+            style="color:${s.level.color}; border-color:${s.level.color}66; background:${s.level.color}14;">
+            ${s.bits}${s.hasPadding ? '<span class="text-amber-400">*</span>' : ''}
+          </span>`).join('');
+
+          symbolSequenceBadges.querySelectorAll('.sym-pill').forEach(pill => {
+            pill.addEventListener('mouseenter', () => {
+              state.hoveredSymbolIdx = parseInt(pill.dataset.symI, 10);
+              state.hoveredSymbolBits = symbols[state.hoveredSymbolIdx] ? symbols[state.hoveredSymbolIdx].bits : null;
+              renderAllCanvases();
+            });
+            pill.addEventListener('mouseleave', () => {
+              state.hoveredSymbolIdx = -1;
+              state.hoveredSymbolBits = null;
+              renderAllCanvases();
+            });
+          });
+
+          // 9. Padding notice
+          if (paddedCount > 0) {
+            padNotice.textContent = `+${paddedCount} padded`;
+            padNotice.classList.remove('hidden');
+          } else {
+            padNotice.classList.add('hidden');
+          }
+        }
+
+        function updateAll() {
+          updateUI();
+          renderAllCanvases();
+        }
+
+        // ================= ANIMATION (Live Sweep) =================
+        let rafId = null;
+        function startSweep() {
+          if (rafId) return;
+          const loop = () => {
+            state.phaseOffset = (state.phaseOffset + 0.12) % (Math.PI * 2);
+            renderModulated();
+            rafId = requestAnimationFrame(loop);
+          };
+          rafId = requestAnimationFrame(loop);
+        }
+        function stopSweep() {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+          state.phaseOffset = 0;
+          renderModulated();
+        }
+
+        // ================= EVENT LISTENERS =================
+        schemeBtns.forEach(btn => btn.addEventListener('click', () => { state.scheme = btn.dataset.scheme; updateAll(); }));
+        mapBinaryBtn.addEventListener('click', () => { state.bitMapping = 'BINARY'; updateAll(); });
+        mapGrayBtn.addEventListener('click', () => { state.bitMapping = 'GRAY'; updateAll(); });
+
+        bitInput.addEventListener('input', () => {
+          let v = bitInput.value.replace(/[^01]/g, '');
+          if (bitInput.value !== v) showWarning('Strict binary: 0 & 1 only');
+          if (v.length > MAX_BITS) { v = v.slice(0, MAX_BITS); showWarning(`Max ${MAX_BITS} bits`); }
+          state.rawBits = v || '0';
+          bitInput.value = v;
+          updateAll();
+        });
+        bitInput.addEventListener('blur', () => { bitInput.value = state.rawBits; });
+
+        resetBtn.addEventListener('click', () => setBits('11100011'));
+
+        cycleBitBtn.addEventListener('click', () => {
+          if (state.rawBits.length < MAX_BITS) {
+            const last = state.rawBits.slice(-1);
+            setBits(state.rawBits + (last === '1' ? '0' : '1'));
+          } else {
+            setBits(state.rawBits.slice(1) + state.rawBits[0]);
+          }
+        });
+
+        function appendBit(b) {
+          if (state.rawBits.length >= MAX_BITS) { showWarning(`Max ${MAX_BITS} bits`); return; }
+          setBits(state.rawBits + b);
+        }
+        append0Btn.addEventListener('click', () => appendBit('0'));
+        append1Btn.addEventListener('click', () => appendBit('1'));
+
+        rotateLeftBtn.addEventListener('click', () => setBits(state.rawBits.slice(1) + state.rawBits[0]));
+        rotateRightBtn.addEventListener('click', () => setBits(state.rawBits.slice(-1) + state.rawBits.slice(0, -1)));
+        popBitBtn.addEventListener('click', () => {
+          if (state.rawBits.length > 1) setBits(state.rawBits.slice(0, -1));
+          else showWarning('Minimum 1 bit required');
+        });
+
+        function loadPreset(bits, scheme) {
+          state.scheme = scheme;
+          setBits(bits);
+        }
+        preset12Btn.addEventListener('click', () => loadPreset('101100011010', '8QAM'));
+        preset16Btn.addEventListener('click', () => loadPreset('1100101011010011', '16QAM'));
+
+        randomBtn.addEventListener('click', () => {
+          let s = '';
+          for (let i = 0; i < 8; i++) s += Math.random() < 0.5 ? '0' : '1';
+          setBits(s);
+        });
+
+        cyclesSlider.addEventListener('input', () => {
+          state.cyclesPerSymbol = parseInt(cyclesSlider.value, 10);
+          refreshParamReadouts();
+          renderModulated();
+        });
+        cycPresets.forEach(btn => btn.addEventListener('click', () => {
+          state.cyclesPerSymbol = parseInt(btn.dataset.cyc, 10);
+          cyclesSlider.value = state.cyclesPerSymbol;
+          refreshParamReadouts();
+          renderModulated();
+        }));
+
+        ampSlider.addEventListener('input', () => {
+          state.amplitude = parseFloat(ampSlider.value);
+          refreshParamReadouts();
+          renderModulated();
+        });
+
+        bitRateSlider.addEventListener('input', () => {
+          state.bitRateKbps = parseFloat(bitRateSlider.value);
+          refreshParamReadouts();
+          refreshTelemetry();
+        });
+
+        markersToggle.addEventListener('click', () => {
+          state.showMarkers = !state.showMarkers;
+          markersToggle.textContent = `Markers: ${state.showMarkers ? 'ON' : 'OFF'}`;
+          renderModulated();
+        });
+
+        animateToggle.addEventListener('click', () => {
+          state.animateSweep = !state.animateSweep;
+          animateToggle.textContent = `Live Sweep: ${state.animateSweep ? 'ON' : 'OFF'}`;
+          if (state.animateSweep) startSweep(); else stopSweep();
+        });
+
+        modulatedCanvas.addEventListener('mousemove', (e) => {
+          const rect = modulatedCanvas.getBoundingClientRect();
+          state.crosshair = { x: e.clientX - rect.left };
+          if (!state.animateSweep) renderModulated();
+        });
+        modulatedCanvas.addEventListener('mouseleave', () => {
+          state.crosshair = null;
+          if (!state.animateSweep) renderModulated();
+        });
+
+        window.addEventListener('resize', renderAllCanvases);
+
+        // ================= INIT =================
+        updateAll();
+      })();
+  </script>
+</body>
+
+</html>
+
